@@ -1,0 +1,1 @@
+{"input":"native/demo.tif","output":"native/demo-tiles","minZoom":8,"maxZoom":10,"tileSize":256,"metatile":2,"quality":90,"format":"webp","scheme":"xyz","resampling":"bilinear","skipEmpty":true}

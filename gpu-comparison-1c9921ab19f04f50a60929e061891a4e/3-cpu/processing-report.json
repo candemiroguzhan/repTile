@@ -1,0 +1,17 @@
+{
+  "bytes": 255262,
+  "elapsed": 1.820468,
+  "error": null,
+  "failed": 0,
+  "generated": 600,
+  "gpuDevice": null,
+  "gpuMetatiles": 0,
+  "skipped": 0,
+  "total": 600,
+  "workers": 24,
+  "x": 4833,
+  "y": 1142,
+  "z": 12,
+  "zoomDone": 600,
+  "zoomTotal": 600
+}

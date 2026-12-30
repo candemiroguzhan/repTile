@@ -1,0 +1,17 @@
+{
+  "bytes": 255262,
+  "elapsed": 1.0140242,
+  "error": null,
+  "failed": 0,
+  "generated": 600,
+  "gpuDevice": "NVIDIA GeForce RTX 5090 Laptop GPU",
+  "gpuMetatiles": 156,
+  "skipped": 0,
+  "total": 600,
+  "workers": 24,
+  "x": 4847,
+  "y": 1152,
+  "z": 12,
+  "zoomDone": 600,
+  "zoomTotal": 600
+}

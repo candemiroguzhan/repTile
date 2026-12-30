@@ -1,0 +1,24 @@
+# Architecture
+
+Angular standalone components own the workspace, settings, charts, map and form. The hash router keeps workspace state alive across navigation. Tauri commands perform native operations. Binary PNG responses feed a custom MapLibre protocol. Its tile cache is limited to 64 entries, with additional memory for visible tiles, GPU textures and active requests. All fonts and style assets are local.
+
+The desktop adapter owns SQLite and one active background job. A per-job atomic token signals pause or cancellation. Progress snapshots are emitted after at least 200 ms of processing and at completion. Running and pausing records become interrupted at startup. Source identity combines canonical path, modification time, size, engine version, GDAL version and processing configuration. This does not fingerprint VRT dependencies or detect content changes that preserve file metadata.
+
+The core crate defines grid, projection and elevation math with no GDAL dependency. The GDAL adapter provides inspection, reprojection, resampling, encoding, scheduling and output. CLI parsing and the desktop commands delegate to the same functions. The C FFI calls use GDALInfo and GDALWarp directly. Metadata reads do not request statistics by default.
+
+Grid boundaries use the half-open Web Mercator raster convention. The engine samples 257 points per edge for geographic bounds and lets GDAL transform pixel locations with zero approximation tolerance. Each metatile uses a four-pixel destination margin. Pixel-edge bounds are converted to centre samples by GDAL. Worker-local dataset handles feed independent Float64 MEM rasters with an alpha channel. The output scheme changes only the written Y index.
+
+Rayon splits an indexed range of metatiles. Each worker reads, warps, encodes and writes synchronously, so disk latency provides backpressure. The worker cap reserves the requested GDAL cache and 64 MiB plus approximately 48 MiB and 80 bytes per padded pixel per worker. Native codec scratch space, driver caches, operating system caching, frontend and preview requests can exceed the estimate. This is not an enforced process memory limit. GDAL cache size is process-wide.
+
+Non-byte data requires an explicit numerical mode. Terrain-RGB rounds (metres + 10000) × 10 to a 24-bit integer, with range -10000 through 1667721.5 m and a nominal quantization error up to 0.05 m. Invalid pixels use alpha zero. The engine does not infer a vertical datum or convert vertical units. The preview stretch uses a sampled range. No edits are made to source pixels.
+
+Tile writes use a temporary file in the destination directory and atomic persistence. Resume checks source/configuration compatibility, decodes existing images and verifies dimensions. Current resume still performs the warp. A valid but unrelated same-size image is not detected. Output directories must have a single writer.
+
+## Cesium mesh
+
+The mesh branch uses geographic TMS row numbers in the grid and schedules individual tiles. GDAL projects to WGS84 with half a sample of padding to land pixel centres on shared boundaries. A fixed 65 × 65 lattice is emitted in first-use order with delta + zigzag vertex components, high-water triangle indices, ECEF sphere and scaled-space horizon data. Per-tile height quantization and independent resampling may leave small residual differences along edges. Four ordered edge lists allow the client to create skirts. Empty space is filled at zero metres to maintain a connected pyramid. A fresh layer.json is published only after successful generation. Resume regenerates compressed bytes and compares existing files before skipping writes.
+
+Angular loads the Cesium rendering module on demand. A provider-specific Resource adapter resolves manifest and tile requests using the completed job ID. Rust enforces the job state and type, canonical output root, numeric coordinates and file-size ceiling. The renderer decompresses gzip buffers in the WebView and passes them to CesiumTerrainProvider. No local server, token or imagery endpoint is needed. The implementation follows https://github.com/CesiumGS/quantized-mesh .
+
+### Derived products
+COG jobs use GDALCreateCopy with a cancellable callback and validate the temporary file before publication. The 3D Tiles 1.1 writer uses explicit child nodes, local glTF coordinates and relative ECEF transformations. Terrain tiles use REPLACE refinement. The point importer transforms each chunk with PROJ and stores GLB POINTS with normalized colors. Model and cloud imports stage their content in a temporary directory and publish the manifest last. Interrupted imports restart from the source. Preview reads are limited to completed jobs and canonical paths inside the selected output. Cesium requests are routed over IPC. Orthophoto overlays are independent of mesh generation and do not modify terrain files.

@@ -1,0 +1,1211 @@
+<main [class.light]="light()" [class.small]="small()">
+  <aside>
+    <div class="brand">
+      <img
+        [src]="'assets/branding/reptile-'+(small()?'icon':light()?'logo-light':'logo')+'.svg'"
+        alt="repTile"
+      />
+    </div>
+    @for(i of menu;track i){ @let n=nav[i]; @if(groups[i]&&!small()){
+    <h4>{{groups[i][+tr()]}}</h4>
+    }
+    <button [title]="n[+tr()]" [class.active]="page()===i" (click)="go(i)">
+      <lucide-icon [name]="n[2]" [size]="16" /><span>{{n[+tr()]}}</span></button
+    >}
+  </aside>
+  <header>
+    <button aria-label="Sidebar" (click)="small.set(!small());persist()">
+      <lucide-icon name="panel-left" [size]="17" />
+    </button>
+    <h1>{{nav[page()][+tr()]}}</h1>
+    <rt-help [tr]="tr()" [topic]="helpTopics[page()]" />
+    <button (click)="pick()">
+      <lucide-icon name="folder-open" [size]="15" />{{t('Open raster','Raster
+      aç')}}
+    </button>
+    <button (click)="pick(true)">＋ {{t('Add files','Dosya ekle')}}</button>
+    <button (click)="go(8)">{{t('Queue','Kuyruk')}} · {{jobs().length}}</button>
+    <button aria-label="Theme" (click)="light.set(!light());persist()">
+      <lucide-icon [name]="light()?'moon':'sun'" [size]="16" />
+    </button>
+    <button aria-label="Settings" (click)="go(10)">
+      <lucide-icon name="settings" [size]="16" />
+    </button>
+  </header>
+  <section class="work">
+    @if(api.error()){<button class="error" (click)="api.error.set('')">
+      {{api.error()}} ×</button
+    >} @if(busy()){<progress aria-label="Reading raster"></progress>}
+    @if(page()===0){
+    <div class="pad">
+      <div class="flex gap-2 mb-4">
+        <button class="primary" (click)="pick()">
+          {{t('Open Raster','Raster aç')}}</button
+        >@for(i of [3,5,8];track i){<button (click)="go(i)">
+          {{nav[i][+tr()]}}</button
+        >}
+      </div>
+      <div class="metrics">
+        @for(label of ['Files processed','Generated tiles','Completed
+        jobs','Failed jobs','Output size','Active jobs'];track label;let
+        i=$index){
+        <div>{{label}}<strong>{{metrics()[i]}}</strong></div>
+        }
+      </div>
+      <div class="grid grid-cols-2 gap-3 mt-3">
+        <article>
+          <h2>
+            <rt-help [tr]="tr()" topic="input" />{{t('Recent rasters','Son
+            rasterlar')}}
+          </h2>
+          @for(p of recent();track p){<button
+            class="row"
+            (click)="add([p],true)"
+            [title]="p"
+          >
+            {{name(p)}}</button
+          >}@empty{
+          <p>Open a GeoTIFF or drop files here to inspect them.</p>
+          }
+        </article>
+        <article>
+          <h2>
+            <rt-help [tr]="tr()" topic="jobs" />{{t('Recent jobs','Son işler')}}
+          </h2>
+          @for(j of jobs().slice(0,6);track j.id){<button
+            class="row"
+            (click)="go(8)"
+          >
+            {{name(j.config['input'])}} · {{j.status}}</button
+          >}@empty{
+          <p>Queued and completed jobs will appear here.</p>
+          }
+        </article>
+        <article>
+          <h2><rt-help [tr]="tr()" topic="stats" />CPU · %</h2>
+          <rt-plot [values]="cpu()" />
+        </article>
+        <article>
+          <h2><rt-help [tr]="tr()" topic="stats" />RAM · %</h2>
+          <rt-plot [values]="ram()" />
+        </article>
+      </div>
+      <article class="mt-3">
+        <h2>
+          <rt-help [tr]="tr()" topic="stats" />Processing activity · tiles/s
+        </h2>
+        @if(speed().length){<rt-plot [values]="speed()" />}@else{
+        <p>No throughput samples yet.</p>
+        }
+      </article>
+    </div>
+    } @if([1,2,3,4,5,7,6].includes(page())){
+    <div class="flex h-full">
+      <div class="inputs pane">
+        @if(page()===6){
+        <h2>
+          <rt-help topic="model" [tr]="tr()" />{{t('3D source','3B kaynak')}}
+        </h2>
+        <button
+          class="row"
+          [class.active]="!importing()"
+          (click)="importing.set(false);previewJob.set(null);estimate()"
+        >
+          DEM / DSM · {{t('Terrain','Arazi')}}
+        </button>
+        <button
+          class="row"
+          [class.active]="importing()"
+          (click)="importing.set(true);previewJob.set(null)"
+        >
+          OBJ / GLB · LAS / LAZ
+        </button>
+        } @if(page()===6&&importing()){
+        <button class="drop" (click)="modelPath(false)">
+          {{t('Choose or drop a file','Dosya seç veya bırak')}}
+        </button>
+        <p>{{model.value.input}}</p>
+        <p>
+          {{t('Use local Y-up model coordinates in metres or a georeferenced
+          point cloud.','Metre biriminde Y yukarı yerel model veya konumlu nokta
+          bulutu kullanın.')}}
+        </p>
+        }@else{
+        <h2>
+          <rt-help [tr]="tr()" topic="input" />{{t('Input data','Girdi
+          verileri')}} · {{files().length}}
+        </h2>
+        <button class="drop" (click)="pick(true)">
+          ＋ {{t('Add or drop rasters','Raster ekle veya bırak')}}
+        </button>
+        @for(r of files();track r.path){
+        <div class="flex">
+          <button
+            [class.active]="file()===r"
+            class="row"
+            [title]="r.path"
+            (click)="select(r)"
+          >
+            {{name(r.path)}}</button
+          ><button (click)="remove(r)" aria-label="Remove">×</button>
+        </div>
+        } @if(file();as r){ @if(thumb()){<img
+          class="preview"
+          [src]="thumb()"
+          alt="Raster overview"
+        />}
+        <p>{{bytes(r.bytes)}} · {{r.size.join(' × ')}} px</p>
+        <p>{{r.crs}} / EPSG:{{r.epsg}}</p>
+        <p>
+          {{r.bands.length}} bands · {{r.bands[0].type}} · NoData
+          {{r.bands[0].noDataValue??'—'}}
+        </p>
+        <p>
+          Pixel {{r.geoTransform?.[1]}} × {{r.geoTransform?.[5]}} {{r.units}}
+        </p>
+        <p>Extent {{r.nativeBounds?.join(', ')}}</p>
+        <p>Native zoom ≈ {{page()===3?matrixZoom:r.nativeZoom}}</p>
+        <button (click)="reveal(r.path)">Explorer</button>
+        } }
+      </div>
+      @if(page()===7){
+      <div class="pad flex-1 overflow-auto">
+        <article>
+          <h2>
+            <rt-help [tr]="tr()" topic="input" />{{t('Source raster','Kaynak
+            raster')}}
+          </h2>
+          @if(file();as f){
+          <p>{{f.path}}</p>
+          <p>
+            {{f.crs}} · EPSG:{{f.epsg}} · {{f.size.join(' × ')}} px ·
+            {{f.bands[0].type}}
+          </p>
+          }@else{
+          <p>
+            {{t('Open a georeferenced raster.','Konum bilgisi içeren bir raster
+            açın.')}}
+          </p>
+          }
+        </article>
+        <form class="mt-3" [formGroup]="reproject">
+          <article>
+            <h2>
+              <rt-help [tr]="tr()" topic="reproject" />{{t('Target coordinate
+              system','Hedef koordinat sistemi')}}
+            </h2>
+            <label
+              >EPSG<input
+                aria-label="Target EPSG"
+                formControlName="outputEpsg"
+                type="number"
+                min="1"
+                required
+            /></label>
+            <div class="flex gap-2 flex-wrap">
+              @for(code of [4326,3857,32636,5254];track code){<button
+                type="button"
+                [class.active]="code===reproject.value.outputEpsg"
+                (click)="reproject.controls.outputEpsg.setValue(code)"
+              >
+                EPSG:{{code}}</button
+              >}
+            </div>
+            <label
+              >{{t('Resampling','Yeniden örnekleme')}}<select
+                formControlName="resampling"
+              >
+                @for(method of
+                ['nearest','bilinear','cubic','lanczos','average'];track
+                method){
+                <option>{{method}}</option>
+                }
+              </select></label
+            >
+            <p>
+              {{t('GDAL calculates the output extent and pixel size. Use nearest
+              for class codes.','GDAL çıktı sınırlarını ve piksel boyutunu
+              hesaplar. Sınıf kodları için nearest seçin.')}}
+            </p>
+            <label
+              >GeoTIFF<input formControlName="output" required /><button
+                type="button"
+                (click)="destination()"
+              >
+                …
+              </button></label
+            >
+            <div class="flex gap-2">
+              <button
+                type="button"
+                [disabled]="!file()||reproject.invalid"
+                (click)="enqueue(false)"
+              >
+                {{t('Add to queue','Kuyruğa ekle')}}
+              </button>
+              <button
+                type="button"
+                class="primary"
+                [disabled]="!file()||reproject.invalid||!!active()"
+                (click)="enqueue(true)"
+              >
+                {{t('Reproject raster','Rasterı dönüştür')}}
+              </button>
+            </div>
+          </article>
+        </form>
+        @for(j of jobs();track j.id){@if(j.config['mode']==='reproject'){
+        <article class="mt-3">
+          <h2>
+            <rt-help [tr]="tr()" topic="jobs" />{{name(j.config['output'])}} ·
+            {{j.status}}
+          </h2>
+          <p>{{j.report?.error||j.config['output']}}</p>
+          @if(j.status==='Completed'){<button
+            (click)="go(1);add([j.config['output']],true)"
+          >
+            {{t('Inspect result','Sonucu incele')}}</button
+          ><button (click)="reveal(j.config['output'])">Explorer</button>}
+        </article>
+        }}
+      </div>
+      }@else if(page()===5){
+      <div class="pad flex-1 overflow-auto">
+        <article>
+          <h2><rt-help [tr]="tr()" topic="cog" />Cloud Optimized GeoTIFF</h2>
+          @if(file();as f){
+          <p>{{f.path}}</p>
+          <p>
+            {{f.size.join(' × ')}} · {{f.bands.length}} bands ·
+            {{f.bands[0].type}} · {{f.crs}}
+          </p>
+          <p>
+            {{t('Original resolution, coordinates and data types are preserved.
+            Overviews are regenerated.','Özgün çözünürlük, koordinatlar ve veri
+            tipleri korunur. Alt çözünürlükler yeniden üretilir.')}}
+          </p>
+          }@else{
+          <p>
+            {{t('Open a TIFF or VRT to convert it.','Dönüştürmek için TIFF veya
+            VRT açın.')}}
+          </p>
+          }
+        </article>
+        <form class="mt-3" [formGroup]="cog">
+          <article>
+            <h2>
+              <rt-help [tr]="tr()" topic="cog" />{{t('Lossless
+              compression','Kayıpsız sıkıştırma')}}
+            </h2>
+            <label
+              >Codec<select formControlName="format">
+                <option value="deflate">DEFLATE</option>
+                <option value="lzw">LZW</option>
+                <option value="zstd">ZSTD</option>
+              </select></label
+            >
+            <label
+              >{{t('Block size','Blok boyutu')}}<select
+                formControlName="tileSize"
+              >
+                @for(n of [256,512,1024];track n){
+                <option [ngValue]="n">{{n}} × {{n}}</option>
+                }
+              </select></label
+            >
+            <label
+              >{{t('Overview sampling','Örnekleme')}}<select
+                formControlName="resampling"
+              >
+                @for(m of
+                ['average','nearest','bilinear','cubic','lanczos'];track m){
+                <option>{{m}}</option>
+                }
+              </select></label
+            >
+            <label
+              >{{t('Workers (0 auto)','İş parçacığı (0 otomatik)')}}<input
+                type="number"
+                min="0"
+                max="256"
+                formControlName="threads"
+            /></label>
+            <p>
+              BigTIFF · Auto / {{t('Use nearest for categorical
+              rasters.','Kategorik verilerde nearest seçin.')}}
+            </p>
+            <label
+              >{{t('New file','Yeni dosya')}}<input
+                type="text"
+                formControlName="output"
+              /><button
+                type="button"
+                (click)="cogDestination()"
+                [disabled]="!file()"
+              >
+                …
+              </button></label
+            >
+            <p>{{cog.value.output}}</p>
+            <div class="flex gap-2">
+              <button
+                type="button"
+                [disabled]="!file()||!cog.value.output||cog.invalid"
+                (click)="enqueue(false)"
+              >
+                {{t('Add to Queue','Kuyruğa ekle')}}
+              </button>
+              <button
+                type="button"
+                class="primary"
+                [disabled]="!file()||!cog.value.output||cog.invalid||!!active()"
+                (click)="enqueue(true)"
+              >
+                {{t('Convert to COG','COG oluştur')}}
+              </button>
+            </div>
+          </article>
+        </form>
+        @for(j of jobs();track j.id){@if(j.config['mode']==='cog'){
+        <article class="mt-3">
+          <h2>
+            <rt-help [tr]="tr()" topic="jobs" />{{name(j.config['output'])}} ·
+            {{j.status}}
+          </h2>
+          <p>{{j.report?.error||j.config['output']}}</p>
+          @if(j.status==='Completed'){<button
+            (click)="go(1);add([j.config['output']],true)"
+          >
+            Inspect COG</button
+          ><button (click)="reveal(j.config['output'])">Explorer</button>}
+        </article>
+        }}
+      </div>
+      }@else if(page()===1){
+      <div class="pad flex-1 overflow-auto">
+        @if(file();as r){
+        <div class="flex gap-2 flex-wrap">
+          <button (click)="copy(r)">Copy metadata</button
+          ><button (click)="export(r)">Export JSON</button
+          ><button (click)="go(2)">Map Preview</button
+          ><button class="primary" (click)="go(3)">Generate tiles</button>
+        </div>
+        <article class="mt-3">
+          <h2><rt-help [tr]="tr()" topic="inspect" />{{name(r.path)}}</h2>
+          <p>{{r.path}}</p>
+          <p>
+            {{r.driverShortName}} · {{r.metadata?.IMAGE_STRUCTURE?.COMPRESSION
+            || 'Uncompressed'}} · block {{r.bands[0].block}} ·
+            {{r.bands[0].overviews?.length || 0}} overviews
+          </p>
+          <p>WGS84 {{r.bounds?.join(', ') || 'No geographic reference'}}</p>
+          <p>Transform {{r.geoTransform}}</p>
+          <details>
+            <summary><rt-help [tr]="tr()" topic="inspect" />CRS · WKT</summary>
+            <pre>{{r.coordinateSystem?.wkt}}</pre>
+          </details>
+        </article>
+        <article class="mt-3">
+          <h2><rt-help [tr]="tr()" topic="inspect" />Band information</h2>
+          <select [ngModel]="band()" (ngModelChange)="band.set($event)">
+            @for(b of r.bands;track b.band;let i=$index){
+            <option [ngValue]="i">
+              {{b.band}} · {{b.colorInterpretation}}
+            </option>
+            }
+          </select>
+          <button (click)="add([r.path],true,true)" [disabled]="!!busy()">
+            Compute statistics & histogram · full scan
+          </button>
+          @if(r.bands[band()];as b){ @if(b.histogram){<rt-plot
+            [bar]="true"
+            [values]="b.histogram.buckets"
+          />}
+          <pre>{{b|json}}</pre>
+          }
+        </article>
+        <details>
+          <summary><rt-help [tr]="tr()" topic="inspect" />All metadata</summary>
+          <pre>{{r|json}}</pre>
+        </details>
+        }@else{
+        <p>Select a local raster to see its metadata and band statistics.</p>
+        }
+      </div>
+      }@else if(elevationPage&&previewJob()){@for(selected of
+      [previewJob()!];track selected.id){<rt-mesh
+        [job]="selected.id"
+        [textured]="selected.config['mode']!=='mesh'"
+        [imagery]="imageryJobs()"
+        [low]="selected.config['low']"
+        [high]="selected.config['high']"
+        (close)="previewJob.set(null)"
+      />}}@else if(page()===6&&importing()){
+      <div class="flex-1 grid place-items-center">
+        <article style="max-width: 380px">
+          <h2>3D Tiles 1.1</h2>
+          <p>
+            {{t('Choose the model or point cloud, set its location and select an
+            empty folder. Open the completed job in Cesium here.','Model veya
+            nokta bulutunu seçin, konumunu girin ve boş klasör belirleyin.
+            Tamamlanan işi burada Cesium ile açın.')}}
+          </p>
+        </article>
+      </div>
+      }@else{<rt-map
+        [raster]="file()"
+        [style]="elevationPage&&!invalidTerrain?terrainStyle():null"
+        (extent)="extent=$event;estimate()"
+        (position)="coords.set($event)"
+      />} @if(page()===3||elevationPage){
+      <div class="outputs pane">
+        @if(elevationPage&&meshJobs().length){
+        <article>
+          <h2><rt-help [tr]="tr()" topic="cesium" />3D · Cesium</h2>
+          @for(j of meshJobs().slice(-4).reverse();track j.id){<button
+            class="row"
+            [class.active]="previewJob()?.id===j.id"
+            [title]="j.config['output']"
+            (click)="openMesh(j)"
+          >
+            3D · {{name(j.config['output'])}}</button
+          >}
+        </article>
+        } @if(page()===4){
+        <button class="row" (click)="export3d()">
+          {{t('Export 3D Tiles','3D Tiles dışa aktar')}} · DEM + RGB
+        </button>
+        } @if(page()===6){<button
+          class="row"
+          (click)="importing.set(!importing());estimate()"
+        >
+          {{importing()?t('Back to DEM','DEM seçeneklerine dön'):'OBJ / GLB ·
+          LAS / LAZ →'}}
+        </button>
+        } @if(page()===6&&importing()){
+        <article [formGroup]="model">
+          <h2><rt-help [tr]="tr()" topic="model" />3D Tiles 1.1</h2>
+          <button (click)="modelPath(false)">
+            {{t('Choose source','Kaynak seç')}}
+          </button>
+          <input
+            class="w-full"
+            aria-label="3D source"
+            formControlName="input"
+          />
+          @if(glb||obj){
+          <p>Y ↑ · m · ≤64 MiB</p>
+          @if(obj){
+          <p>
+            {{t('Keep the MTL and JPG files in the OBJ folder or its subfolders.
+            References are read automatically.','MTL ve JPG dosyalarını OBJ
+            klasöründe veya alt klasörlerinde tutun. Bağlantılar otomatik
+            okunur.')}}
+          </p>
+          <details open>
+            <summary>{{t('Adaptive tiling','Uyarlamalı karolama')}}</summary>
+            <label
+              >{{t('Max LOD levels','En fazla LOD')}}<input
+                formControlName="levels"
+                type="number"
+                min="2"
+                max="12"
+                required
+            /></label>
+            <label
+              >{{t('Triangles per tile','Karo başına üçgen')}}<select
+                formControlName="triangles"
+              >
+                @for(n of [256,1000,4000,8000,16000,32000,64000];track n){
+                <option [ngValue]="n">{{n}}</option>
+                }
+              </select></label
+            >
+            <label
+              >{{t('Texture limit','Doku sınırı')}}<select
+                formControlName="textureSize"
+              >
+                @for(n of [512,1024,2048,4096,8192];track n){
+                <option [ngValue]="n">{{n}} px</option>
+                }
+              </select></label
+            >
+            <p>
+              {{t('Dense regions subdivide until the triangle target or level
+              limit is reached. Near views retain original faces.','Yoğun
+              alanlar üçgen hedefine veya seviye sınırına kadar bölünür. Yakında
+              özgün yüzler korunur.')}}
+            </p>
+          </details>
+          }
+          <label
+            >{{t('Longitude','Boylam')}}<input
+              type="number"
+              formControlName="lon"
+          /></label>
+          <label
+            >{{t('Latitude','Enlem')}}<input
+              type="number"
+              formControlName="lat"
+          /></label>
+          <label
+            >{{t('Height','Yükseklik')}} (m)<input
+              type="number"
+              formControlName="height"
+          /></label>
+          @if(glb){<label
+            >{{t('Bounding radius','Kapsama yarıçapı')}} (m)<input
+              type="number"
+              formControlName="radius" /></label
+          >} }@else{
+          <p>
+            LAS / LAZ · X, Y, Z · {{t('Ellipsoid heights in metres','Metre
+            cinsinden elipsoit yükseklikleri')}}
+          </p>
+          <label>EPSG<input type="number" formControlName="epsg" /></label>
+          }
+          <button (click)="modelPath(true)">
+            {{t('Empty output folder','Boş çıktı klasörü')}}
+          </button>
+          <input
+            class="w-full"
+            aria-label="3D destination"
+            formControlName="output"
+          />
+          <button
+            class="primary row"
+            [disabled]="!!active()||(obj&&model.controls.levels.invalid)||!model.value.input||!model.value.output||((glb||obj)?(model.value.lon==null||model.value.lat==null||(glb&&!model.value.radius)):!model.value.epsg)"
+            (click)="enqueue(true,true)"
+          >
+            {{t('Create 3D Tiles','3D Tiles üret')}}
+          </button>
+        </article>
+        }@else{
+        <ng-container *ngTemplateOutlet="options"></ng-container>
+        <article>
+          <h2><rt-help [tr]="tr()" topic="jobs" />{{total()|number}} tiles</h2>
+          @for(g of ranges();track g.z){
+          <p>z{{g.z}} · {{g.count|number}}</p>
+          } @if(textured){
+          <p>3D Tiles 1.1 · GLB · PNG</p>
+          }@else if(mesh){
+          <p>65 × 65 vertices · TMS · EPSG:4326</p>
+          }@else{
+          <p>
+            Raw RGBA
+            {{bytes(total()*form.getRawValue().tileSize*form.getRawValue().tileSize*4)}}
+            before compression
+          </p>
+          }
+          <p>{{form.value.output||'Select destination'}}</p>
+        </article>
+        <div class="flex flex-wrap gap-1 my-2">
+          <button (click)="form.reset();refreshStyle();estimate()">Reset</button
+          ><button (click)="preset(false)">Save preset</button
+          ><button (click)="preset(true)">Load preset</button>
+        </div>
+        <button
+          class="row"
+          [disabled]="!total()||!form.value.output"
+          (click)="enqueue(false)"
+        >
+          ＋ Add selected to queue
+        </button>
+        <button
+          pButton
+          class="primary row"
+          [disabled]="!total()||!form.value.output||!!active()"
+          (click)="enqueue(true)"
+        >
+          {{textured?t('Export 3D Tiles','3D Tiles dışa aktar'):t('Start
+          Processing','İşlemi başlat')}}</button
+        >}
+      </div>
+      }
+    </div>
+    } @if(page()===8){
+    <dialog #reportDialog class="report-preview" (close)="sheets.set([])">
+      <div class="report-tools">
+        <strong>Process Report</strong
+        ><button class="primary" (click)="saveReport()">
+          {{t('Save PDF','PDF kaydet')}}</button
+        ><button (click)="reportDialog.close()">{{t('Close','Kapat')}}</button>
+        @if(reportPath()){
+        <p>{{reportPath()}}</p>
+        }
+      </div>
+      @for(sheet of sheets();track $index){<img
+        [src]="sheet"
+        alt="Process Report"
+      />}
+    </dialog>
+    <div class="pad">
+      <input
+        hidden
+        #importReport
+        type="file"
+        accept=".json"
+        (change)="importReport.files?.length&&report(reportDialog,undefined,importReport.files![0]);importReport.value=''"
+      />
+      <button (click)="importReport.click()">
+        Process Report · {{t('Open JSON','JSON aç')}}
+      </button>
+    </div>
+    <div class="pad">
+      @for(j of jobs();track j.id){
+      <article class="mb-2">
+        <h2>
+          <rt-help [tr]="tr()" topic="jobs" />{{name(j.config['input'])}} ·
+          {{j.status}}
+        </h2>
+        <p>{{j.config['output']}}</p>
+        <div class="flex gap-2">
+          @if(j.report&&j.status!=='Running'){<button
+            (click)="report(reportDialog,j)"
+          >
+            Process Report</button
+          >}
+          @if(j.status==="Completed"&&["mesh","tiles3d","model"].includes(j.config["mode"])){<button
+            class="primary"
+            (click)="openMesh(j)"
+          >
+            3D · Cesium</button
+          >} @for(a of
+          (j.status==='Running'?(['cog','reproject'].includes(j.config['mode'])?['cancel']:['pause','cancel']):j.status==='Pausing'?['cancel']:j.status==='Completed'?['remove']:['start','up','remove']);track
+          a){<button (click)="action(j.id,a)">{{a}}</button>}<button
+            (click)="reveal(j.config['output'])"
+          >
+            Explorer
+          </button>
+        </div>
+        <details>
+          <summary>
+            <rt-help [tr]="tr()" topic="jobs" />Report & configuration
+          </summary>
+          <pre>{{j|json}}</pre>
+        </details>
+      </article>
+      }@empty{
+      <p>Add a raster from Ortho Generator to start the queue.</p>
+      }
+    </div>
+    } @if(page()===9){
+    <div class="pad">
+      <article>
+        <h2><rt-help [tr]="tr()" topic="stats" />Benchmark results</h2>
+        <p>
+          Load results.json produced by scripts/run-benchmarks.ps1. First runs
+          may already use cached data.
+        </p>
+        <input
+          #results
+          type="file"
+          accept=".json"
+          (change)="importResults(results)"
+        />
+        @if(benchmark().length){
+        <h2>
+          <rt-help [tr]="tr()" topic="stats" />Throughput in run order / tiles
+          per second
+        </h2>
+        <rt-plot [values]="rates()" [bar]="true" />
+        <table class="w-full text-left">
+          <thead>
+            <tr>
+              @for(col of ['Engine','Workers','Meta','Pass','Tiles','Time
+              (s)','Tiles/s','Output','Peak','CPU %'];track col){
+              <th>{{col}}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for(r of benchmark();track $index){
+            <tr>
+              <td>{{r.engine}}</td>
+              <td>{{r.threads}}</td>
+              <td>{{r.metatile}}</td>
+              <td>{{r.pass}}</td>
+              <td>{{r.tiles}}</td>
+              <td>{{r.seconds|number}}</td>
+              <td>{{r.tilesPerSecond|number}}</td>
+              <td>{{bytes(r.bytes)}}</td>
+              <td>{{r.peakBytes?bytes(r.peakBytes):'N/A'}}</td>
+              <td>{{r.cpuPercent|number}}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+        }
+      </article>
+    </div>
+    } @if(page()===10){
+    <div class="pad max-w-2xl">
+      <article>
+        <h2><rt-help [tr]="tr()" topic="settings" />General</h2>
+        <label
+          >Language<select
+            [ngModel]="tr()"
+            (ngModelChange)="tr.set($event);persist()"
+          >
+            <option [ngValue]="false">English</option>
+            <option [ngValue]="true">Türkçe</option>
+          </select></label
+        >
+        <label
+          >Light theme<input
+            type="checkbox"
+            [ngModel]="light()"
+            (ngModelChange)="light.set($event);persist()"
+        /></label>
+        <label
+          >Startup<select [(ngModel)]="startup" (change)="persist()">
+            @for(i of [0,1,2,3,4,6,5,7,8];track i){
+            <option [ngValue]="i">{{nav[i][+tr()]}}</option>
+            }
+          </select></label
+        >
+        <label
+          >Recent files<input
+            type="number"
+            min="1"
+            max="100"
+            [(ngModel)]="limit"
+            (change)="persist()"
+        /></label>
+        <p>PROJ {{sys()?.proj}} / GDAL {{sys()?.gdal}}</p>
+        <p>{{sys()?.dir}}</p>
+      </article>
+      <ng-container *ngTemplateOutlet="options"></ng-container
+      ><button
+        class="primary"
+        (click)="api.write('defaults',form.getRawValue())"
+      >
+        Save defaults
+      </button>
+    </div>
+    } @if(page()===11){
+    <div class="pad">
+      <img
+        class="w-52"
+        [src]="'assets/branding/reptile-'+(light()?'logo-light':'logo')+'.svg'"
+        alt="repTile"
+      />
+      <h2>
+        <rt-help [tr]="tr()" topic="settings" />Geospatial Raster Processing
+        Studio
+      </h2>
+      <p>Small tiles. Massive worlds.</p>
+      <p>v{{sys()?.version}} · GDAL {{sys()?.gdal}} · Offline</p>
+    </div>
+    }
+    <router-outlet />
+  </section>
+  <div class="console">
+    <rt-help [tr]="tr()" topic="jobs" />
+    <button class="row" (click)="console.set(!console())">
+      ›_ {{t('Processing console','İşlem konsolu')}} ·
+      {{active()?.status||'Idle'}}
+    </button>
+    @if(console()){
+    <div class="monitor">
+      @if(active();as j){
+      <div>
+        {{j.config['input']}}
+        @if(!["cog","reproject"].includes(j.config["mode"])){<button
+          (click)="action(j.id,'pause')"
+        >
+          Pause</button
+        >}<button (click)="action(j.id,'cancel')">Cancel</button>
+      </div>
+      @if(j.report;as
+      p){@if(["cog","reproject"].includes(j.config["mode"])){<progress
+        [value]="p.zoomDone"
+        max="1000"
+      ></progress>
+      <p>
+        {{j.config["mode"]==="cog"?"COG":"Reprojection"}} · {{p.zoomDone/10}}% ·
+        {{p.elapsed|number}} s
+      </p>
+      }@else{<progress
+        [max]="p.total"
+        [value]="p.generated+p.skipped"
+      ></progress>
+      <progress
+        aria-label="Zoom progress"
+        [max]="p.zoomTotal"
+        [value]="p.zoomDone"
+      ></progress>
+      <p>
+        Zoom {{p.zoomDone}} / {{p.zoomTotal}} / {{p.failed}} failed
+        @if(p.elapsed>1 && p.generated+p.skipped>0){ / ETA
+        {{(p.total-p.generated-p.skipped)*p.elapsed/(p.generated+p.skipped)|number:'1.0-0'}}
+        s }
+      </p>
+      <p>
+        z{{p.z}} / {{p.x}} / {{p.y}} · {{p.generated}} written · {{p.skipped}}
+        skipped · {{bytes(p.bytes)}} · {{p.workers}} workers ·
+        @if(j.config["gpu"]){ {{p.gpuDevice||"CPU"}} · {{p.gpuMetatiles||0}} GPU
+        metatiles · } {{p.elapsed|number:'1.1-1'}} s · {{speed().at(-1)|number}}
+        tiles/s
+      </p>
+      }}} @for(log of logs();track $index){
+      <pre>{{log}}</pre>
+      }
+    </div>
+    }
+  </div>
+  <footer>
+    @if(sys();as s){<i></i>GDAL {{s.gdal}} · CPU {{s.cpu|number:'1.0-0'}}% · RAM
+    {{bytes(s.ram)}} · {{bytes(s.disk)}} free · {{active()?1:0}} active
+    <span class="flex-1"></span>{{[2,3,4,6].includes(page())?coords():''}} ·
+    v{{s.version}} }
+  </footer>
+</main>
+<ng-template #options
+  ><form [formGroup]="form">
+    @if(elevationPage){
+    <article class="terrain-info">
+      <h2>
+        <rt-help [tr]="tr()" topic="terrain" />{{t('Elevation source','Yükseklik
+        kaynağı')}}
+      </h2>
+      @if(invalidTerrain){
+      <p>
+        {{t('Select a single-band DEM, DSM or DTM.','Tek bantlı bir DEM, DSM
+        veya DTM seçin.')}}
+      </p>
+      } @else{
+      <p>
+        {{file()?.bands?.[0]?.type}} · {{file()?.bands?.[0]?.unit || t('Unit
+        unspecified','Birim belirtilmemiş')}}
+      </p>
+      <p>
+        Scale {{file()?.bands?.[0]?.scale??1}} · Offset
+        {{file()?.bands?.[0]?.offset??0}}
+      </p>
+      <button
+        type="button"
+        class="row"
+        [disabled]="!!busy()"
+        (click)="elevationRange()"
+      >
+        {{t('Fit range · scan valid pixels','Aralığı ayarla · geçerli pikselleri
+        tara')}}</button
+      >}
+      <p>
+        {{t('Terrain needs heights in metres. Verify vertical units before
+        export.','Arazi için yükseklikler metre olmalı. Dışa aktarmadan önce
+        birimi kontrol edin.')}}
+      </p>
+    </article>
+    }
+    <details open>
+      <summary>
+        <rt-help
+          [tr]="tr()"
+          [topic]="page()===3?'output':textured?'model':'terrain'"
+        />
+        Output ·
+        {{textured?'ECEF':mesh?'EPSG:4326':page()===3?(tileCode?'EPSG:'+tileCode:'WKT'):'EPSG:3857'}}
+      </summary>
+      @if(page()===3){
+      <label
+        >{{t('Output projection','Çıktı projeksiyonu')}}<select
+          aria-label="Output projection"
+          formControlName="projection"
+          (change)="resetMatrix()"
+        >
+          <option value="source">{{t('Same as input','Kaynakla aynı')}}</option>
+          <option value="3857">EPSG:3857</option>
+          <option value="4326">EPSG:4326</option>
+          <option value="custom">{{t('Other EPSG','Diğer EPSG')}}</option>
+        </select></label
+      >
+      @if(tiles.value.projection==='custom'){<label
+        >EPSG<input
+          type="number"
+          min="1"
+          formControlName="customEpsg"
+          (input)="ranges.set([])"
+          (change)="resetMatrix()" /></label
+      >}
+      <p>
+        {{tileCode===3857?'WebMercatorQuad ·
+        TileJSON':tileCode===4326?'WorldCRS84Quad · tilematrix.json':t('Local
+        grid · tilematrix.json · Use EPSG:3857 or 4326 for Cesium
+        overlay.','Yerel ızgara · tilematrix.json · Cesium kaplaması için
+        EPSG:3857 veya 4326 seçin.')}}
+      </p>
+      } @if(elevationPage){@if(page()===4){<label
+        >Encoding<select
+          formControlName="mode"
+          (change)="refreshStyle();estimate()"
+        >
+          <option value="mesh">Cesium Quantized Mesh</option>
+          <option value="tiles3d">3D Tiles · GLB</option>
+          <option value="terrain">Terrain-RGB</option>
+          <option value="gray">Grayscale</option>
+          <option value="ramp">Color ramp</option>
+        </select></label
+      >
+      }@if(textured){
+      <p>tileset.json · GLB · WGS84</p>
+      @if(page()===6){
+      <p>
+        {{t('Optional orthophoto. Leave empty for shaded terrain.','Ortofoto
+        isteğe bağlıdır. Gölgeli arazi için boş bırakın.')}}
+      </p>
+      @if(ortho()){<button type="button" (click)="ortho.set('');estimate()">
+        {{t('Remove texture','Dokuyu kaldır')}}</button
+      >}}
+      <button type="button" (click)="chooseOrtho()">
+        {{t('Choose orthophoto','Ortofoto seç')}}
+      </button>
+      <input
+        aria-label="Orthophoto path"
+        class="w-full"
+        type="text"
+        [value]="ortho()"
+        (change)="ortho.set($any($event.target).value);estimate()"
+      />
+      <p>
+        @if(ortho()) { {{t('Exports the shared DEM and RGB footprint. Bilinear
+        sampling.','DEM ve RGB ortak alanını çift doğrusal örnekler.')}} }
+      </p>
+      @if(ortho()){<label
+        >PNG<select formControlName="tileSize">
+          <option [ngValue]="256">256 px</option>
+          <option [ngValue]="512">512 px</option>
+        </select></label
+      >
+      }}@if(mesh){
+      <p>
+        layer.json · .terrain · TMS<br />{{t('Pyramid starts at level 0. NoData
+        and uncovered areas use 0 m. Use WGS84 ellipsoid heights.','Piramit
+        seviye 0’dan başlar. Verisiz alanlar 0 m olur. WGS84 elipsoit yüksekliği
+        kullanın.')}}
+      </p>
+      }}
+      <label
+        >output<input
+          formControlName="output"
+          type="text"
+          max="Directory"
+        /><button type="button" (click)="directory()">…</button></label
+      >@if(!mesh&&!textured){<label
+        >format<select formControlName="format">
+          <option>png</option>
+          <option>jpeg</option>
+          <option>webp</option>
+        </select></label
+      ><label
+        >scheme<select formControlName="scheme">
+          <option>xyz</option>
+          <option>tms</option>
+        </select></label
+      ><label
+        >tile size<select
+          formControlName="tileSize"
+          (change)="page()===3?resetMatrix():estimate()"
+        >
+          <option [ngValue]="256">256</option>
+          <option [ngValue]="512">512</option>
+        </select></label
+      >}
+    </details>
+    <details open>
+      @if(textured){
+      <summary>
+        <rt-help [tr]="tr()" topic="model" />{{t('Local pyramid','Yerel
+        piramit')}}
+      </summary>
+      <label
+        >LOD 0–{{depth()}}<input
+          aria-label="LOD depth"
+          type="range"
+          min="0"
+          max="5"
+          [value]="depth()"
+          (input)="depth.set(+$any($event.target).value);estimate()"
+      /></label>
+      }@else{
+      <summary>
+        <rt-help [tr]="tr()" topic="zoom" />{{t('Zoom levels','Yakınlaşma
+        seviyeleri')}}
+      </summary>
+      @if(page()===3&&file()){
+      <button class="row" type="button" (click)="useNativeZoom()">
+        {{t('Fit source resolution','Kaynak çözünürlüğüne ayarla')}} ·
+        z{{recommendedZoom}}
+      </button>
+      @if(tiles.controls.maxZoom.value>recommendedZoom){
+      <p style="color: #f59e0b">
+        {{t('Above source detail. Each extra level can quadruple tile
+        count.','Kaynak ayrıntısı aşıldı. Her ek seviye karo sayısını dört
+        katına çıkarabilir.')}} {{total()|number}}
+      </p>
+      } } @for(key of zoomKeys; track key){@if(!mesh||key==="maxZoom"){
+      <label
+        >{{key==='minZoom'?'Min zoom':'Max zoom'}}
+        <input
+          type="number"
+          min="0"
+          max="24"
+          step="1"
+          [attr.aria-label]="key"
+          [value]="form.controls[key].value"
+          (input)="setZoom(key,$any($event.target))"
+          (change)="setZoom(key,$any($event.target),true)"
+      /></label>
+      <input
+        type="range"
+        min="0"
+        max="24"
+        step="1"
+        [attr.aria-label]="key==='minZoom'?'Minimum zoom':'Maximum zoom'"
+        [value]="form.controls[key].value"
+        (input)="setZoom(key,$any($event.target))"
+      />
+      }}}
+    </details>
+    <details open>
+      <summary>
+        <rt-help [tr]="tr()" [topic]="page()===3?'image':'terrain'" />
+        {{elevationPage?t('Elevation encoding','Yükseklik kodlaması'):t('Image
+        settings','Görüntü ayarları')}}
+      </summary>
+      @if(!elevationPage){<label
+        >{{t('Mode','Mod')}}<select
+          formControlName="mode"
+          (change)="refreshStyle()"
+        >
+          @if(!elevationPage){
+          <option value="image">Image</option>
+          }
+          <option value="terrain">Terrain-RGB</option>
+          <option value="gray">{{t('Grayscale','Gri tonlama')}}</option>
+          <option value="ramp">{{t('Color ramp','Renk skalası')}}</option>
+        </select></label
+      >
+      }@if(form.controls.mode.value==='terrain'){
+      <p>PNG · 0.1 m · NoData → α 0</p>
+      } @if(elevationPage||['gray','ramp'].includes(form.controls.mode.value)){
+      <label
+        >{{t('Minimum','En düşük')}}<input
+          type="number"
+          step="any"
+          formControlName="low"
+          (change)="refreshStyle();estimate()"
+      /></label>
+      <label
+        >{{t('Maximum','En yüksek')}}<input
+          type="number"
+          step="any"
+          formControlName="high"
+          (change)="refreshStyle();estimate()"
+      /></label>
+      @if(!validRange()){
+      <p role="alert">
+        {{t('Maximum must exceed minimum','Üst sınır alt sınırdan büyük
+        olmalı')}}
+      </p>
+      } @if(elevationPage){
+      <div
+        class="elevation-scale"
+        [class.gray]="form.controls.mode.value==='gray'"
+      ></div>
+      <p>
+        {{form.controls.low.value}} — {{form.controls.high.value}} ·
+        {{(mesh||textured||form.controls.mode.value==='terrain')?t('Preview
+        only','Yalnızca önizleme'):t('Output range','Çıktı aralığı')}}
+      </p>
+      } } @if(!mesh&&!textured){<label
+        >{{t('Quality','Kalite')}}<output
+          >{{form.controls.quality.disabled?'—':form.controls.quality.value}}</output
+        >
+        <input
+          aria-label="Quality"
+          type="range"
+          formControlName="quality"
+          min="1"
+          max="100"
+          step="1"
+      /></label>
+      @if(form.controls.format.value==='webp'){<label
+        >{{t('Lossless','Kayıpsız')}}<input
+          formControlName="lossless"
+          type="checkbox" /></label
+      >}
+      <label
+        >{{t('Transparent','Şeffaf')}}<input
+          formControlName="transparent"
+          type="checkbox"
+      /></label>
+      <label
+        >{{t('Background','Arka plan')}}<input
+          formControlName="background"
+          type="color"
+      /></label>
+      }@if(!textured){<label
+        >resampling<select formControlName="resampling">
+          <option>near</option>
+          <option>bilinear</option>
+          <option>cubic</option>
+          <option>lanczos</option>
+          <option>average</option>
+        </select></label
+      >}
+    </details>
+    <details open>
+      <summary><rt-help [tr]="tr()" topic="performance" />Performance</summary>
+      <button class="row" type="button" (click)="maxPerformance()">
+        {{t('Max performance','Maksimum performans')}}
+      </button>
+      @if(page()===3||(textured&&ortho())){
+      <label
+        >GPU · CUDA / OpenCL <input type="checkbox" formControlName="gpu"
+      /></label>
+      @if(form.value.gpu){
+      <p>
+        {{t('CUDA first · RGB, bilinear, same CRS, native scale or finer. Other
+        tiles use CPU.','Öncelik CUDA · RGB, bilinear, aynı koordinat sistemi,
+        doğal veya daha yüksek çözünürlük. Diğer karolar CPU kullanır.')}}
+      </p>
+      }}
+      <label
+        >Workers (0 auto)<input
+          formControlName="threads"
+          type="number"
+          max="128" /></label
+      ><label
+        >Memory MiB<input
+          formControlName="memoryLimit"
+          type="number"
+          max="1000000" /></label
+      ><label
+        >GDAL cache MiB<input
+          formControlName="cache"
+          type="number"
+          max="1000000" /></label
+      >@if(!mesh&&!textured){<label
+        >metatile<select formControlName="metatile">
+          <option [ngValue]="1">1</option>
+          <option [ngValue]="2">2</option>
+          <option [ngValue]="4">4</option>
+          <option [ngValue]="8">8</option>
+        </select></label
+      ><label
+        >skip empty<input
+          formControlName="skipEmpty"
+          type="checkbox"
+          max="true" /></label
+      >}<label
+        >resume<input
+          formControlName="resume"
+          type="checkbox"
+          max="true" /></label
+      ><label
+        >overwrite<input formControlName="overwrite" type="checkbox" max="true"
+      /></label>
+    </details></form
+></ng-template>

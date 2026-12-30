@@ -1,0 +1,47 @@
+{
+  "productName": "repTile",
+  "identifier": "studio.reptile.gis",
+  "version": "0.1.0",
+  "build": {
+    "beforeDevCommand": "npm start",
+    "devUrl": "http://localhost:14372",
+    "beforeBuildCommand": "npm run desktop-assets",
+    "frontendDist": "../dist/reptile/browser"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "repTile — Geospatial Raster Processing Studio",
+        "width": 1600,
+        "height": 950,
+        "minWidth": 1100,
+        "minHeight": 700
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": {
+      "../docs/NOTICES.txt": "NOTICES.txt",
+      "../native/runtimes/win-x64/native/*.dll": "",
+      "../native/runtimes/win-x64/native/maxrev.gdal.core.libshared/": "proj/",
+      "../native/runtimes/any/native/gdal-data/": "gdal-data/",
+      "../native/package/": ""
+    },
+    "windows": {
+      "nsis": {
+        "compression": "zlib"
+      }
+    }
+  }
+}

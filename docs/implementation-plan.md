@@ -1,0 +1,2 @@
+# Delivery
+Build and validate in order: desktop shell, GDAL inspection, offline preview, shared tiler, persistent queue, bounded parallel work, validation and distribution. Track evidence in progress.md.

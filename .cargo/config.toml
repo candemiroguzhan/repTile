@@ -1,0 +1,5 @@
+[env]
+GDAL_VERSION="3.12.0"
+GDAL_LIB_DIR={value="native/runtimes/win-x64/native",relative=true}
+PROJ_DATA={value="native/runtimes/win-x64/native/maxrev.gdal.core.libshared",relative=true,force=true}
+GDAL_DATA={value="native/runtimes/any/native/gdal-data",relative=true,force=true}

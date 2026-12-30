@@ -1,0 +1,38 @@
+{
+  "bounds": [
+    32.0,
+    38.976,
+    33.024,
+    40.0
+  ],
+  "format": "webp",
+  "levels": [
+    {
+      "bottom": 1162,
+      "count": 600,
+      "left": 4824,
+      "right": 4848,
+      "top": 1137,
+      "z": 12
+    }
+  ],
+  "matrix": {
+    "epsg": 4326,
+    "extent": [
+      32.0,
+      38.976,
+      33.024,
+      40.0
+    ],
+    "origin": [
+      -180.0,
+      90.0
+    ],
+    "rootColumns": 2,
+    "rootSpan": 180.0
+  },
+  "maxzoom": 12,
+  "minzoom": 12,
+  "scheme": "xyz",
+  "tileSize": 256
+}

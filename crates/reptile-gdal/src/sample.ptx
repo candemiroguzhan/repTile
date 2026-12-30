@@ -1,0 +1,104 @@
+.version 7.0
+.target sm_70
+.address_size 64
+// One thread per output pixel. Planar RGB input, interleaved RGBA output.
+.visible .entry bilinear(.param .u64 src, .param .u64 dst,
+ .param .align 8 .b8 dim[8], .param .align 8 .b8 shape[8],
+ .param .align 8 .b8 coord[32])
+{
+.reg .pred p;
+.reg .u32 r<32>;
+.reg .u64 a<8>;
+.reg .f64 d<24>;
+ld.param.u64 a0,[src];
+ld.param.u64 a1,[dst];
+ld.param.v2.u32 {r0,r1},[dim];
+ld.param.v2.u32 {r2,r3},[shape];
+mov.u32 r4,%ctaid.x;
+mov.u32 r5,%tid.x;
+mad.lo.u32 r4,r4,32,r5;
+mov.u32 r5,%ctaid.y;
+mov.u32 r6,%tid.y;
+mad.lo.u32 r5,r5,8,r6;
+setp.ge.u32 p,r4,r2;
+@p ret;
+setp.ge.u32 p,r5,r3;
+@p ret;
+mad.lo.u32 r6,r5,r2,r4;
+mul.wide.u32 a2,r6,4;
+add.u64 a1,a1,a2;
+mov.u32 r7,0;
+ld.param.v2.f64 {d0,d1},[coord];
+ld.param.v2.f64 {d2,d3},[coord+16];
+cvt.rn.f64.u32 d4,r4;
+cvt.rn.f64.u32 d5,r5;
+fma.rn.f64 d4,d4,d2,d0;
+fma.rn.f64 d5,d5,d3,d1;
+cvt.rn.f64.u32 d6,r0;
+cvt.rn.f64.u32 d7,r1;
+setp.lt.f64 p,d4,0d0000000000000000;
+@p bra done;
+setp.lt.f64 p,d5,0d0000000000000000;
+@p bra done;
+setp.ge.f64 p,d4,d6;
+@p bra done;
+setp.ge.f64 p,d5,d7;
+@p bra done;
+// Shift from pixel edges to center coordinates and replicate border samples.
+sub.rn.f64 d4,d4,0d3FE0000000000000;
+sub.rn.f64 d5,d5,0d3FE0000000000000;
+max.f64 d4,d4,0d0000000000000000;
+max.f64 d5,d5,0d0000000000000000;
+cvt.rzi.u32.f64 r8,d4;
+cvt.rzi.u32.f64 r9,d5;
+cvt.rn.f64.u32 d6,r8;
+cvt.rn.f64.u32 d7,r9;
+sub.rn.f64 d4,d4,d6;
+sub.rn.f64 d5,d5,d7;
+add.u32 r10,r8,1;
+add.u32 r11,r9,1;
+sub.u32 r12,r0,1;
+sub.u32 r13,r1,1;
+min.u32 r10,r10,r12;
+min.u32 r11,r11,r13;
+mad.lo.u32 r12,r9,r0,r8;
+mad.lo.u32 r13,r9,r0,r10;
+mad.lo.u32 r14,r11,r0,r8;
+mad.lo.u32 r15,r11,r0,r10;
+mul.wide.u32 a7,r0,r1;
+mov.u32 r16,0;
+mov.u32 r7,0xff000000;
+channel:
+cvt.u64.u32 a3,r12;
+add.u64 a3,a0,a3;
+ld.global.u8 r17,[a3];
+cvt.rn.f64.u32 d8,r17;
+cvt.u64.u32 a3,r13;
+add.u64 a3,a0,a3;
+ld.global.u8 r17,[a3];
+cvt.rn.f64.u32 d9,r17;
+cvt.u64.u32 a3,r14;
+add.u64 a3,a0,a3;
+ld.global.u8 r17,[a3];
+cvt.rn.f64.u32 d10,r17;
+cvt.u64.u32 a3,r15;
+add.u64 a3,a0,a3;
+ld.global.u8 r17,[a3];
+cvt.rn.f64.u32 d11,r17;
+sub.rn.f64 d9,d9,d8;
+sub.rn.f64 d11,d11,d10;
+fma.rn.f64 d8,d9,d4,d8;
+fma.rn.f64 d10,d11,d4,d10;
+sub.rn.f64 d10,d10,d8;
+fma.rn.f64 d8,d10,d5,d8;
+cvt.rzi.u32.f64 r17,d8;
+shl.b32 r17,r17,r16;
+or.b32 r7,r7,r17;
+add.u64 a0,a0,a7;
+add.u32 r16,r16,8;
+setp.lt.u32 p,r16,24;
+@p bra channel;
+done:
+st.global.u32 [a1],r7;
+ret;
+}

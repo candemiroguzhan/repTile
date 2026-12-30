@@ -1,0 +1,19 @@
+[package]
+name="reptile-studio"
+version="0.1.0"
+edition="2024"
+[dependencies]
+serde= {version="1",features= ["derive"] }
+serde_json="1"
+anyhow="1"
+reptile-gdal= {path="../crates/reptile-gdal"}
+tauri= { version = "2", features = [] }
+tauri-plugin-dialog="2"
+rusqlite= {version="0.37",features= ["bundled"] }
+uuid= {version="1",features= ["v4"] }
+sysinfo="0.37"
+[build-dependencies]
+tauri-build= { version = "2", features = [] }
+
+[features]
+custom-protocol= ["tauri/custom-protocol"]
