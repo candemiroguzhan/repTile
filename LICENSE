@@ -1,0 +1,67 @@
+repTile Custom Dual License
+Draft for copyright holder approval
+
+Copyright (c) 2026 Oğuzhan CANDEMİR. All rights reserved except as
+expressly granted under an approved license.
+
+This draft describes the proposed terms for repTile. It does not take
+effect until the copyright holder removes this draft notice and
+publishes or otherwise expressly approves the final terms. Any rights
+already granted under applicable third-party licenses remain governed
+by those licenses.
+
+1. Scope
+
+"Software" means the original repTile code, documentation and assets
+made available by the copyright holder under this license. Third-party
+components, including bundled dependencies, retain their own terms.
+No permission to use the repTile name, logo or other marks is granted
+except to identify the origin of the Software accurately.
+
+2. Noncommercial license
+
+Subject to these terms, you may use, copy, modify and redistribute the
+Software for noncommercial purposes worldwide, without royalties and
+on a nonexclusive basis. Noncommercial means primarily intended for
+personal use, teaching, academic research, or other activities without
+commercial advantage or monetary compensation. Use in commercial
+operations, paid services, product integration, or resale requires a
+commercial license. Access to the source code does not by itself grant
+commercial rights.
+
+Redistributions must retain this license and applicable copyright and
+third-party notices, and clearly identify any modifications. If you
+distribute executables or installers containing modified Software,
+include or offer recipients the corresponding repTile source code,
+including your modifications, under these noncommercial terms.
+
+3. Commercial license
+
+Commercial use and distribution require a separate written agreement
+with the copyright holder. The agreement governs the activities that
+it expressly permits. Contact the maintainer through the GitHub
+profile candemiroguzhan to discuss commercial licensing.
+
+4. Data and outputs
+
+This license does not restrict your rights to input data or artifacts
+you produce with the Software, such as raster tiles, terrain, COGs,
+3D Tiles or reports, solely because they were generated with it.
+Rights in input data, embedded textures and other third-party
+materials continue to apply. Use of the Software itself remains
+subject to the applicable license.
+
+5. Termination
+
+Your rights under the noncommercial license terminate if you breach
+its terms. The copyright holder may reinstate them in writing.
+Any separate commercial agreement is governed by its own terms.
+
+6. Disclaimer
+
+To the extent permitted by applicable law, the Software is provided
+"AS IS", without warranties of any kind, express or implied,
+including merchantability, fitness for a particular purpose,
+noninfringement and accuracy. To the extent permitted by applicable
+law, the copyright holder is not liable for claims, damages or other
+liability arising from use of or inability to use the Software.

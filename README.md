@@ -1,121 +1,129 @@
-# repTile — Geospatial Raster Processing Studio
+<p align="center">
+  <img src="public/assets/branding/reptile-logo.svg" width="" height="88" alt="repTile chameleon logo">
+</p>
 
-Small tiles. Massive worlds.
+# Geospatial Raster Processing Studio
 
-Windows x64 development preview. The desktop application and CLI use the same in-process raster engine. No service or account is required.
+**Small tiles. Massive worlds.**
 
-## Run on this workstation
+![Platform Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
+![Rust 2024](https://img.shields.io/badge/Rust-edition%202024-DEA584)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)
+[![License draft](https://img.shields.io/badge/license-Custom%20Dual%20License%20draft-64748B)](LICENSE)
 
-Open `target/release/reptile-studio.exe` after a Tauri build. Keep the adjacent DLLs, proj and gdal-data directories together. The single NSIS installer is produced under `target/release/bundle/nsis/`. Use the installed WebView2 runtime for offline use. See [development](docs/development.md) for setup, limitations and release checks.
+repTile is a Windows desktop application and command-line toolkit for processing geospatial rasters, elevation models, and photogrammetric meshes. It turns local datasets into map tiles, terrain pyramids, Cloud Optimized GeoTIFFs, and 3D Tiles. The desktop application and CLI share a Rust engine backed by GDAL and PROJ. Processing runs locally without an account or hosted service.
 
-1. Open a local georeferenced TIFF or trusted VRT. Drag and drop is supported.
-2. Check the spatial reference and bands in Raster Inspector. Request statistics explicitly for large sources.
-3. In Ortho Generator select one input, choose an empty directory, and set a small zoom range first. Use a distinct destination for each input.
-4. Use image mode for byte imagery. For elevation choose gray, ramp, or terrain. Terrain requires transparent PNG. Values must be in metres after applying the band scale and offset.
-5. Start processing or enqueue the selection. Starting a job also drains pending jobs on success. Inspect output and errors in Job Manager. Remove only removes the history record.
+## Features
 
-## Terrain Generator
+| Workspace | Capabilities |
+| --- | --- |
+| **Raster Inspector** | Inspect bands, CRS and WKT, resolution, bounds, NoData, scale and offset. Request statistics on demand and export metadata as JSON. |
+| **Map Preview** | Inspect raster imagery on an offline map with windowed preview reads, opacity, geographic coordinates, and extent selection. |
+| **Ortho Generator** | Export PNG, JPEG, or WebP tiles in XYZ or TMS. Preserve the source CRS or choose a target EPSG code. Configure zoom, resampling, metatiles, workers, and memory. |
+| **Terrain Generator** | Generate Terrain-RGB PNG or Cesium Quantized Mesh. Preview local elevation in Cesium and drape compatible imagery tile sets or a georeferenced orthophoto. |
+| **3D Tiles Generator** | Export 3D Tiles 1.1 from DEM with optional orthophoto, textured OBJ with MTL and JPEG, self-contained GLB, or LAS/LAZ. Open the result in the built-in Cesium preview. |
+| **COG Converter** | Create Cloud Optimized GeoTIFFs with lossless DEFLATE, LZW, or ZSTD compression and internal overviews. |
+| **Reprojection** | Warp a georeferenced raster into a selected EPSG coordinate system and export a new GeoTIFF. |
+| **Job Manager** | Track local processing jobs and reports. Pause or resume supported jobs, cancel processing, and export A4 PDF reports with figures and tables. |
 
-Open Terrain Generator and add a single-band elevation raster (DEM, DSM or DTM) with a valid CRS. Confirm its vertical datum and units. A CRS label alone does not establish what the height is relative to. RGB orthophotos cannot provide elevation values. The terrain workspace has separate output options and a separate saved preset.
+The desktop interface includes English and Turkish labels, light and dark themes, and contextual help for processing parameters.
 
-- Terrain-RGB fixes the encoder to transparent PNG. NoData is transparent. Decoding in metres is -10000 + (65536 R + 256 G + B) / 10. The map shows a color relief preview. Its display limits have no effect on encoded heights.
-- Grayscale and color ramp use the minimum and maximum for the visualization and exported pixel colors. Values outside the interval saturate at the endpoints.
-- Fit range scans the source in 512-pixel windows on request. It excludes masked and non-finite samples and applies band scale and offset. For a constant surface the display maximum is raised by one. The operation may take time on large sources.
-- For a mesh, choose **Cesium Quantized Mesh** under Encoding. Select an empty output folder and maximum level. Start processing, then open the completed output with **3D · Cesium** in Terrain Generator or Job Manager. Use Ctrl + drag to orbit and the wheel to zoom. The height multiplier affects the view only. Click 2D to return to the source map.
+## Example workflows
 
-## Cesium terrain pyramids
+### Generate orthophoto tiles
 
-Use one georeferenced elevation band in metres relative to the WGS84 ellipsoid. The exporter applies source scale and offset without geoid correction. Check heights with **Fit range** before processing. The selected range controls the display ramp. NoData and uncovered regions become zero-height surface, which can produce steep walls along gaps or boundaries. This is unsuitable for interpreting those gaps as measured elevations.
+1. Open a georeferenced TIFF or trusted VRT and verify its CRS in **Raster Inspector**.
+2. In **Ortho Generator**, select the output projection and an empty output folder.
+3. Choose the tile format, zoom range, and processing extent. Check the estimated tile count before exporting.
+4. Start the job and review the output in **Job Manager**.
 
-The output includes layer.json, gzip-compressed z/x/y.terrain tiles, metadata.json and processing-report.json. Unlike raster output, the projection is geographic EPSG:4326 with south-origin TMS rows. Both level-zero roots are present. All parents up to the maximum level are generated. Each tile has a 65 × 65 grid with 8192 triangles. Nominal horizontal spacing in degrees is 180 / (64 × 2^level). Select the level for the DEM resolution and inspect the estimated count before starting. Very small features can disappear on coarse levels. The emitter does not perform adaptive simplification or write normal extensions. Cesium creates skirts from edge lists.
+EPSG:3857 produces Web Mercator tiles with `tilejson.json`. EPSG:4326 and local projection exports include `tilematrix.json`. Local zoom levels describe subdivisions of the source footprint and differ from web map zoom levels.
 
-CLI example (after setup and building the CLI):
+### Generate terrain and 3D Tiles
 
-    target/release/reptile.exe tile --input dem.tif --output terrain --mode mesh --max-zoom 12 --threads 4
+- For a Cesium terrain provider, choose **Quantized Mesh** in **Terrain Generator** and use the exported `layer.json` and `.terrain` files.
+- For a portable terrain model, choose **DEM / DSM** in **3D Tiles Generator**. Add overlapping RGB imagery for a textured model or leave it unset for shaded terrain.
+- For a photogrammetric mesh, select its OBJ and keep the referenced MTL and JPEG files alongside it or in its subfolders. Specify the WGS84 origin and ellipsoid height. Adaptive subdivision creates full-detail leaf tiles and simplified parent LODs. The exported GLBs embed their textures.
+- For LAS/LAZ, specify the source EPSG code and use ellipsoid heights in metres. The exporter writes additive point batches. Self-contained GLB models can also be placed and packaged.
 
-Mesh output always starts at level 0 and ignores raster image encoding, tile size and XYZ layout choices. Use a dedicated destination. For external hosting, serve .terrain with Content-Encoding gzip and Content-Type application/vnd.quantized-mesh. The built-in preview uses only local IPC and requires a completed job in this profile. Keep its output folder in place.
+Keep `tileset.json` together with its referenced GLB files. See the [workflow reference](docs/workflows.md) for coordinate conventions, input limits, and examples.
 
-## Tile controls
+## Performance
 
-Drag either zoom slider or type a value from 0 through 24. Crossing a limit moves the other endpoint to keep the interval ordered. The tile count refreshes after a short debounce. Quality ranges from 1 to 100 for JPEG and lossy WebP. Transparent output ignores the background color. JPEG always composites onto the selected background.
+The Rust engine schedules metatiles across CPU workers and reads raster windows through GDAL. On Windows, supported same-CRS 8-bit RGB jobs can accelerate bilinear sampling with CUDA or OpenCL. Eligibility depends on raster layout, masks, and sampling resolution. GDAL handles other cases. Encoding and file output run on the CPU.
 
-## Build
+A full export of the **38,217 × 28,026 px Manisa Selendi orthophoto** at 10 cm source resolution produced **64,193 PNG tiles** at local levels 0–8 in **164.18 seconds**, including CLI startup. The run used a 24-worker pool, an RTX 5090 Laptop GPU, 8×8 metatiles, and a 4 GiB GDAL cache. CUDA processed 768 metatiles. All PNG files passed structural and checksum validation. This is one measured run on that dataset and hardware.
 
-Run PowerShell at the repository root with the x64 MSVC build tools installed.
+Use [the benchmark scripts](docs/development.md#benchmarks) to measure your own workload. CUDA and OpenCL require a compatible driver and are optional for CPU processing.
+
+## Requirements and setup
+
+- Windows 11 x64 with Microsoft Edge WebView2 Runtime
+- Rust stable with the Windows MSVC toolchain and Visual Studio C++ x64 Build Tools
+- Node.js 24 LTS and npm
+- Internet access for initial dependencies
+
+From the repository root in PowerShell:
 
 ```powershell
 ./scripts/check-environment.ps1
 . ./scripts/setup-dev.ps1
-npm install
+npm ci
 npm run tauri dev
-npm test
-cargo test --workspace
-cargo clippy --workspace --all-targets
-npm run build
-cargo build --release
+```
+
+The setup script downloads the pinned native GDAL runtime and configures the current shell. To build the Windows NSIS installer:
+
+```powershell
 npm run tauri build
 ```
 
-Use the Tauri build for the embedded desktop UI. Plain Cargo builds without the custom-protocol feature expect the local development server.
+The default installer output is `target/release/bundle/nsis/`. Current Windows packages are unsigned development builds. See the [Windows development and distribution guide](docs/development.md) for packaging and release checks.
 
-## Command line
+### Command line
+
+Build the shared CLI from the configured PowerShell session:
 
 ```powershell
-. ./scripts/setup-dev.ps1
-cargo run -p reptile-gdal --example fixture -- "native/demo.tif"
-target/release/reptile.exe info --input native/demo.tif --json
-target/release/reptile.exe tile --input native/demo.tif --output native/demo-tiles --min-zoom 8 --max-zoom 10 --tile-size 256 --format webp --scheme xyz --quality 90 --threads 4 --memory-limit 2048 --metatile 2 --resampling bilinear --skip-empty
-target/release/reptile.exe tile --config docs/example.json --threads 2 --resume
+cargo build --locked --release -p reptile
+
+.\target\release\reptile.exe info --input "ortho.tif" --json
+.\target\release\reptile.exe tile --input "ortho.tif" --output "tiles" --output-epsg 3857 --min-zoom 12 --max-zoom 16 --format webp
+.\target\release\reptile.exe cog --input "ortho.tif" --output "ortho.cog.tif" --compression deflate
 ```
 
-Ctrl+C requests cooperative cancellation. CLI flags override camelCase JSON. Use a new destination when the configuration changes. Each tree contains metadata.json, tilejson.json, processing-report.json and z/x/y.ext files.
+The `tile` command also accepts `--config path.json`. Explicit CLI flags override values in the config. See the [example job](docs/example.json).
 
-[Design](docs/architecture.md) · [Checklist](docs/progress.md) · [Roadmap](docs/roadmap.md) · [Notices](docs/NOTICES.txt)
+## Architecture
 
-## Orthophotos, COG and 3D Tiles
+| Component | Responsibility |
+| --- | --- |
+| `crates/reptile-core` | Tile coordinates, grid and extent mathematics, and shared raster contracts |
+| `crates/reptile-gdal` | GDAL and PROJ integration, parallel raster processing, terrain encoding, COG, and 3D Tiles export |
+| `crates/reptile-cli` | Command-line inspection and export using the shared engine |
+| `src-tauri` | Tauri 2 application shell, typed IPC, SQLite job history and settings, Windows packaging |
+| `src` | Angular 21 and TypeScript interface using PrimeNG, Tailwind CSS, Lucide, MapLibre, Cesium, and ECharts |
+| `scripts` and `docs` | Development setup, benchmarks, smoke tests, and technical documentation |
 
-* In Terrain Generator create a Cesium Quantized Mesh job from a georeferenced single-band elevation raster. Open the completed job with **3D**. Choose a completed XYZ or TMS image job or add an overlapping 8-bit orthophoto with **+ Orthophoto**. Zoom into the image coverage and adjust opacity. The DEM supplies the elevation. No online elevation service is involved.
-* For portable textured terrain choose **3D Tiles · GLB** with the DEM selected, choose an 8-bit RGB/RGBA orthophoto, and select a new destination. The footprint is their shared extent, capped at 10 degrees along each axis. Local levels 0 through 5 use 65 × 65 samples per tile and embedded PNG textures. Level 5 can generate 1,365 GLBs. Keep tileset.json and its numbered subdirectories together.
-* **3D Tiles · LAS / LAZ / GLB** uses an empty output directory. LAS and LAZ require the horizontal EPSG code, traditional GIS x/y order and ellipsoid heights in metres. Points are streamed in input order in batches up to 100,000, with RGB or intensity. Batches use additive refinement without decimation. Test preview on small areas first. Self-contained Y-up GLB models up to 64 MiB require the WGS84 longitude, latitude and ellipsoid altitude of their origin and a bounding radius in metres that encloses the whole model. The east-north-up placement preserves model scale. This packages one existing model and does not reconstruct buildings from an orthophoto.
-* **COG Converter** converts the selected dataset into a new tiled GeoTIFF with internal overviews and lossless DEFLATE, LZW or ZSTD compression. Choose a new filename. Resampling controls overview generation. Check the resulting metadata using **Inspect COG**.
+See the [architecture overview](docs/architecture.md) and [roadmap](docs/roadmap.md).
 
-~~~powershell
-reptile cog --input dem.tif --output dem.cog.tif --compression deflate --block-size 512 --resampling average
-reptile tile --mode tiles3d --input dem.tif --ortho photo.tif --output terrain3d --min-zoom 0 --max-zoom 2
-~~~
+## Testing and contributions
 
-Use compatible horizontal and vertical reference systems. No geoid correction is applied. A local preview does not verify survey accuracy.
+```powershell
+npm run build
+npm test
+cargo fmt --check
+cargo clippy --workspace --all-targets
+cargo test --workspace
+```
 
-## Projection and reporting
-Ortho Generator defaults to the input CRS. EPSG:3857 uses WebMercatorQuad with TileJSON. EPSG:4326 uses two geographic roots. Other horizontal systems use a local square covering the full source with a north-west origin. For these non-Mercator outputs retain tilematrix.json. At level z the span is rootSpan / 2^z. TMS counts rows from the south. The preview grid remains Web Mercator. Choose 3857 or 4326 for Cesium draping. CLI tile accepts --output-epsg and preserves its previous 3857 default.
-Reprojection creates a new tiled GeoTIFF with GDAL-selected pixel spacing and extent. Choose nearest for categories.
-Open Job Manager and select Process Report for a job or import processing-report.json. Save PDF writes a new file. A4 pages are rendered as images, so text is not searchable. Standalone measurements lack the job configuration. Counts refer to the recorded execution.
+Bug reports and contributions are welcome. For raster and terrain issues, include the CRS, source dimensions, export settings, and relevant job report. Share only sample datasets you have permission to publish. For performance reports, include the CPU, GPU driver, format, zoom range, metatile size, and elapsed time.
 
-## Hybrid orthophoto processing
+## Author
 
-Ortho Generator → Performance → GPU · CUDA / OpenCL enables Windows GPU sampling. CUDA uses the NVIDIA driver directly with an embedded PTX kernel. OpenCL is the fallback. The CLI equivalent is --gpu. Ortho Generator initializes with Max performance before loading stored preferences. This profile enables GPU, uses automatic workers, targets 60% of available RAM (1–16 GiB) and assigns one quarter to GDAL. With at least 12 GiB budget it groups 256 px tiles into 8 × 8 metatiles or 512 px tiles into 4 × 4. The profile does not change the zoom range. Workers 0 selects CPU concurrency based on the hardware and memory budget. A worker handles one metatile at a time, so small levels may expose fewer parallel tasks.
+**Oğuzhan CANDEMİR** · Geospatial Software Engineer  
+GitHub [@candemiroguzhan](https://github.com/candemiroguzhan)
 
-The accelerator supports north-up, unmasked, three-band 8-bit RGB, bilinear interpolation, matching EPSG codes or unchanged source WKT and output pixel spacing no larger than the source along either axis. The driver needs CUDA support for the embedded sm_70 PTX or a compatible OpenCL device with double precision. NVIDIA is preferred when available. GDAL handles other windows and fallback. CPU workers still read source windows, encode output and write files. GPU device initialization alone does not establish GPU use. Check gpuMetatiles in processing-report.json. A value of zero means no metatile used the device.
+## Licensing
 
-For a repeatable comparison from a configured Windows shell run:
-
-~~~powershell
-./scripts/compare-gpu.ps1 -InputPath "C:\data\ortho.tif" -Epsg 4326 -Zoom 12 -Threads 0 -Rounds 3
-~~~
-
-Choose the input EPSG and a small area at a suitable native or finer zoom. Each run writes a separate tree under a new gpu-comparison folder. Budget disk space for six complete copies. Seconds is engine time and WallSeconds includes launching the CLI. Disk caches are not cleared. GPU acceleration can cost more than it saves on small jobs. The comparison test uses a one-unit RGB tolerance and requires identical alpha. Set REQUIRE_GPU=1 in the test environment to require actual GPU execution on Windows.
-
-## 3D Tiles Generator
-Open **Processing → 3D Tiles Generator**. Choose DEM / DSM for single-band georeferenced elevations. Leave the orthophoto field empty to generate shaded terrain or provide overlapping RGB imagery. Choose OBJ / GLB · LAS / LAZ for models and point clouds. Supply an empty destination and open the completed job in Cesium.
-
-### Photogrammetry with OBJ, MTL and JPEG
-
-Select the OBJ file under **3D Tiles Generator → OBJ / GLB · LAS / LAZ**. Supply local metre coordinates with Y up and enter the WGS84 origin longitude, latitude and ellipsoid altitude. Use a fresh output folder. Keep the OBJ, material libraries and texture directories together until the job finishes. The exported tileset uses embedded JPEG images and does not require these input files for viewing.
-
-Use one relative mtllib filename per line, one newmtl section per material and map_Kd with a plain relative JPG or JPEG filename. Materials can specify a Kd multiplier. Paths may contain spaces and must resolve within the OBJ directory. Supply vt coordinates and faces using vertex/texture or vertex/texture/normal indices. Negative indices are supported. OBJ V coordinates are converted to glTF image coordinates. Triangulate concave faces and polygons with more than four corners first. Supplied normals, other material maps and map_Kd command options are unsupported. Untextured geometry still works.
-
-The triangle target controls subdivision. The depth limit counts the root as level one. Dense regions split along the longest spatial axis with median fallback for skewed distributions. Leaf GLBs retain all original triangles even if the depth limit prevents reaching the target. REPLACE parents use vertex clustering with material and UV boundaries. The geometric error is an estimate based on the bounding radius. Independent simplification may produce seams at mixed levels. Small meshes can have fewer levels than requested.
-
-The texture limit is the maximum edge in pixels. Textures with non-repeating UVs are cropped to a tile footprint with a filtering margin. Reduced images are JPEG encoded at quality 92. Each GLB is limited to 64 MiB. OBJ and GLB inputs are limited to 64 MiB, MTL files to 16 MiB and individual JPEGs to 128 MiB / 100 megapixels. Mesh import holds geometry in RAM. LAS / LAZ uses additive batches without decimation.
-
-CLI configuration for the tile command can include an obj object such as {"triangles":16000,"textureSize":4096,"levels":6} alongside mode "model", input, output and placement.
+The proposed **repTile Custom Dual License** offers noncommercial use under the published terms and commercial use under a separate written agreement. The [license text](LICENSE) is a draft pending copyright holder approval. Third-party dependencies retain their own licenses. See [third-party notices](docs/NOTICES.txt).
