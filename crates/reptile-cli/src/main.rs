@@ -9,6 +9,7 @@ use std::{
     },
 };
 #[derive(Parser)]
+#[command(version)]
 struct Cli {
     #[command(subcommand)]
     command: Command,

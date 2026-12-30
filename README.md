@@ -6,12 +6,15 @@
 
 **Small tiles. Massive worlds.**
 
+![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-16A34A)
 ![Platform Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 ![Rust 2024](https://img.shields.io/badge/Rust-edition%202024-DEA584)
 ![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)
 [![License draft](https://img.shields.io/badge/license-Custom%20Dual%20License%20draft-64748B)](LICENSE)
 
 repTile is a Windows desktop application and command-line toolkit for processing geospatial rasters, elevation models, and photogrammetric meshes. It turns local datasets into map tiles, terrain pyramids, Cloud Optimized GeoTIFFs, and 3D Tiles. The desktop application and CLI share a Rust engine backed by GDAL and PROJ. Processing runs locally without an account or hosted service.
+
+**Release status** · v0.1.0 development preview. See the [release notes](CHANGELOG.md).
 
 ## Features
 
